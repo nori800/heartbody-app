@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>管理者画面 | heart&amp;body 記録管理（デモ）</title>
+  <link rel="stylesheet" href="css/common.css" />
+  <link rel="stylesheet" href="css/admin.css" />
+</head>
+<body class="admin-body">
+
+  <!-- モバイル用ヘッダー -->
+  <header class="admin-topbar">
+    <a class="hb-logo on-dark" href="index.html">
+      heart<span class="amp">&amp;</span>body
+      <span class="logo-sub">管理者</span>
+    </a>
+    <button type="button" class="menu-toggle" id="menuToggle" aria-expanded="false" aria-controls="adminNav">
+      <span class="menu-icon" aria-hidden="true"></span>
+      メニュー
+    </button>
+  </header>
+
+  <div class="admin-layout">
+
+    <!-- サイドバー / モバイルドロワー -->
+    <nav class="admin-nav" id="adminNav" aria-label="管理者メニュー">
+      <a class="hb-logo on-dark nav-logo" href="index.html">
+        heart<span class="amp">&amp;</span>body
+        <span class="logo-sub">管理者</span>
+      </a>
+      <ul class="nav-list">
+        <li><button type="button" class="nav-item is-active" data-view="home">ホーム</button></li>
+        <li><button type="button" class="nav-item" data-view="members">会員</button></li>
+        <li><button type="button" class="nav-item" data-view="log">トレーニング記録</button></li>
+        <li><button type="button" class="nav-item" data-view="media">写真・動画</button></li>
+        <li><button type="button" class="nav-item" data-view="renewals">更新管理</button></li>
+        <li><button type="button" class="nav-item" data-view="settings">設定</button></li>
+      </ul>
+      <p class="nav-demo-note">UI確認用デモ<br />データは保存されません</p>
+    </nav>
+    <div class="nav-backdrop" id="navBackdrop" hidden></div>
+
+    <!-- メイン -->
+    <main class="admin-main" id="adminMain">
+
+      <!-- ================= ホーム（ダッシュボード） ================= -->
+      <section class="view" id="view-home" data-view-title="ホーム">
+        <h1 class="view-title">ホーム</h1>
+        <p class="text-muted" id="dashboardToday"></p>
+
+        <div class="summary-grid" id="summaryGrid"></div>
+
+        <div class="dashboard-cols">
+          <section class="card">
+            <h2 class="card-title">更新が近い会員</h2>
+            <p class="text-small text-muted">更新日の30日前から表示しています。面談や意向確認の目安にしてください。</p>
+            <div id="renewalSoonList"></div>
+            <button type="button" class="btn btn-ghost btn-sm" data-goto="renewals">更新管理をすべて見る</button>
+          </section>
+
+          <section class="card">
+            <h2 class="card-title">最近の記録</h2>
+            <div id="recentActivity"></div>
+          </section>
+        </div>
+
+        <section class="card">
+          <h2 class="card-title">今日の確認ポイント</h2>
+          <ul class="check-list" id="todayChecklist"></ul>
+        </section>
+      </section>
+
+      <!-- ================= 会員一覧 ================= -->
+      <section class="view" id="view-members" hidden data-view-title="会員">
+        <div class="flex-between">
+          <h1 class="view-title">会員一覧</h1>
+          <button type="button" class="btn btn-primary" data-goto="member-new">＋ 新規会員を追加</button>
+        </div>
+
+        <div class="card member-filter">
+          <div class="filter-row">
+            <div class="field mb-0 filter-search">
+              <label for="memberSearch">名前で検索</label>
+              <input type="text" id="memberSearch" placeholder="例：河野、こうの" autocomplete="off" />
+            </div>
+            <div class="field mb-0">
+              <label for="statusFilter">状態で絞り込み</label>
+              <select id="statusFilter">
+                <option value="">すべて</option>
+                <option value="在籍">在籍</option>
+                <option value="体験">体験</option>
+                <option value="休会中">休会中</option>
+              </select>
+            </div>
+            <div class="field mb-0">
+              <label for="sortSelect">並べ替え</label>
+              <select id="sortSelect">
+                <option value="name">名前順</option>
+                <option value="renewal">更新日が近い順</option>
+                <option value="joined">入会日が新しい順</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <p class="text-small text-muted" id="memberCount"></p>
+        <div class="member-list" id="memberList"></div>
+      </section>
+
+      <!-- ================= 会員詳細 ================= -->
+      <section class="view" id="view-member-detail" hidden data-view-title="会員詳細">
+        <button type="button" class="btn btn-ghost btn-sm" data-goto="members">← 会員一覧に戻る</button>
+        <div id="memberDetail"></div>
+      </section>
+
+      <!-- ================= トレーニングログ登録 ================= -->
+      <section class="view" id="view-log" hidden data-view-title="トレーニング記録">
+        <h1 class="view-title">トレーニングログ登録</h1>
+        <p class="text-muted">セッション終了後に、その日の内容を記録します。</p>
+
+        <form id="logForm" class="card" novalidate>
+          <div class="form-cols">
+            <div class="field">
+              <label for="logMember">会員</label>
+              <select id="logMember" required></select>
+            </div>
+            <div class="field">
+              <label for="logDate">実施日</label>
+              <input type="date" id="logDate" required />
+            </div>
+            <div class="field">
+              <label for="logCondition">体調</label>
+              <select id="logCondition">
+                <option>良い</option>
+                <option selected>ふつう</option>
+                <option>すこし疲れ気味</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="logPain">痛み・違和感</label>
+              <input type="text" id="logPain" placeholder="例：なし／左肩に軽い違和感" />
+            </div>
+          </div>
+
+          <div class="flex-between">
+            <h2 class="card-title mb-0" style="border: none; padding: 0;">種目</h2>
+            <button type="button" class="btn btn-secondary btn-sm" id="copyLastLog">前回の記録を複製</button>
+          </div>
+          <p class="text-small text-muted">重量の単位はkgです。自重種目は0、プランク等は回数欄に秒数を入れてください。種目名の入力候補は「設定 → 種目マスタ」で追加・削除できます。</p>
+
+          <div class="exercise-head" aria-hidden="true">
+            <span>種目名</span><span>重量(kg)</span><span>回数</span><span>セット</span><span></span>
+          </div>
+          <div id="exerciseRows"></div>
+          <button type="button" class="btn btn-secondary btn-sm" id="addExercise">＋ 種目を追加</button>
+
+          <hr class="form-divider" />
+
+          <div class="field">
+            <label for="logSessionMemo">セッション全体メモ</label>
+            <textarea id="logSessionMemo" rows="2" placeholder="全体の様子、次に引き継ぎたいことなど"></textarea>
+          </div>
+
+          <fieldset>
+            <legend>会員に共有される内容</legend>
+            <div class="field">
+              <label for="logSharedComment">会員共有コメント</label>
+              <textarea id="logSharedComment" rows="2" placeholder="例：スクワットのしゃがみが深くなってきました。"></textarea>
+              <p class="field-hint">会員アプリの「トレーナーコメント」に表示されます。</p>
+            </div>
+            <div class="field">
+              <label for="logNextGoal">会員へ見せる次回目標</label>
+              <textarea id="logNextGoal" rows="2" placeholder="例：次回は姿勢を確認しながら、無理のない範囲で重量を調整します。"></textarea>
+            </div>
+          </fieldset>
+
+          <div class="admin-only">
+            <span class="admin-only-label">管理者専用（会員には表示されません）</span>
+            <div class="field mb-0">
+              <label for="logNextMemo">次回の指導メモ</label>
+              <textarea id="logNextMemo" rows="2" placeholder="例：40kg×8×3が目安。膝の向きを都度確認。"></textarea>
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary">この内容で保存する</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- ================= 新規会員登録 ================= -->
+      <section class="view" id="view-member-new" hidden data-view-title="新規会員登録">
+        <button type="button" class="btn btn-ghost btn-sm" data-goto="members">← 会員一覧に戻る</button>
+        <h1 class="view-title">新規会員登録</h1>
+
+        <form id="newMemberForm" class="card" novalidate>
+          <div class="form-cols">
+            <div class="field">
+              <label for="nmName">氏名</label>
+              <input type="text" id="nmName" required placeholder="例：山田 花子" />
+            </div>
+            <div class="field">
+              <label for="nmKana">ふりがな</label>
+              <input type="text" id="nmKana" placeholder="例：やまだ はなこ" />
+            </div>
+            <div class="field">
+              <label for="nmBirth">生年月日</label>
+              <input type="date" id="nmBirth" />
+            </div>
+            <div class="field">
+              <label for="nmGender">性別</label>
+              <select id="nmGender">
+                <option value="">選択してください</option>
+                <option>女性</option>
+                <option>男性</option>
+                <option>その他・回答しない</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="nmTel">電話番号</label>
+              <input type="tel" id="nmTel" placeholder="例：090-0000-0000" />
+            </div>
+            <div class="field">
+              <label for="nmMail">メールアドレス</label>
+              <input type="email" id="nmMail" placeholder="例：sample@example.com" />
+            </div>
+            <div class="field">
+              <label for="nmJoined">入会日</label>
+              <input type="date" id="nmJoined" />
+            </div>
+            <div class="field">
+              <label for="nmRenewal">更新日</label>
+              <input type="date" id="nmRenewal" />
+            </div>
+            <div class="field">
+              <label for="nmPlan">契約プラン</label>
+              <select id="nmPlan">
+                <option>月4回プラン</option>
+                <option>月8回プラン</option>
+                <option>回数券</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="nmGoal">目的</label>
+              <input type="text" id="nmGoal" placeholder="例：体力づくり・姿勢改善" />
+            </div>
+          </div>
+          <div class="field">
+            <label for="nmCaution">ケガ・注意事項</label>
+            <textarea id="nmCaution" rows="3" placeholder="例：右膝に不安あり。深いしゃがみ込みは避ける。"></textarea>
+          </div>
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary">登録する</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- ================= 写真・動画 ================= -->
+      <section class="view" id="view-media" hidden data-view-title="写真・動画">
+        <h1 class="view-title">写真・動画</h1>
+        <p class="text-muted">会員ごとの写真・動画と、共有状態を管理します。「共有中」の項目だけが会員アプリに表示されます。</p>
+        <div id="adminMediaList"></div>
+      </section>
+
+      <!-- ================= 更新管理 ================= -->
+      <section class="view" id="view-renewals" hidden data-view-title="更新管理">
+        <h1 class="view-title">更新管理</h1>
+        <p class="text-muted">更新日が近い順に表示しています。</p>
+        <div class="card">
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th scope="col">会員名</th>
+                  <th scope="col">更新日</th>
+                  <th scope="col">残り日数</th>
+                  <th scope="col">状態</th>
+                  <th scope="col"><span class="visually-hidden">操作</span></th>
+                </tr>
+              </thead>
+              <tbody id="renewalTable"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= 設定 ================= -->
+      <section class="view" id="view-settings" hidden data-view-title="設定">
+        <h1 class="view-title">設定</h1>
+
+        <div class="card">
+          <h2 class="card-title">種目マスタ</h2>
+          <p class="text-small text-muted">
+            ここに登録した種目が、トレーニングログ登録の種目名の入力候補になります。
+          </p>
+          <form id="exerciseMasterForm" class="master-add-row" novalidate>
+            <div class="field mb-0 master-name">
+              <label for="emName">種目名</label>
+              <input type="text" id="emName" placeholder="例：ブルガリアンスクワット" autocomplete="off" />
+            </div>
+            <div class="field mb-0">
+              <label for="emCategory">カテゴリ</label>
+              <select id="emCategory"></select>
+            </div>
+            <button type="submit" class="btn btn-dark">＋ 追加</button>
+          </form>
+          <div id="exerciseMasterList"></div>
+        </div>
+
+        <div class="card">
+          <h2 class="card-title">ジム情報</h2>
+          <dl class="def-list">
+            <dt>ジム名</dt><dd>heart&amp;body</dd>
+            <dt>トレーナー</dt><dd>オーナートレーナー 1名</dd>
+            <dt>所在地</dt><dd>大分県大分市（サンプル）</dd>
+          </dl>
+        </div>
+        <div class="card">
+          <h2 class="card-title">このデモについて</h2>
+          <p class="mb-0 text-small">
+            この画面はUI確認用のモックです。ログイン認証・データ保存・通知などの設定機能は、本番開発時に実装します。
+            種目マスタの追加・削除もページ再読み込みで元に戻ります。
+          </p>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <script src="js/data.js"></script>
+  <script src="js/common.js"></script>
+  <script src="js/admin.js"></script>
+</body>
+</html>

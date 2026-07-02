@@ -1,0 +1,553 @@
+/* =========================================================
+ * heart&body 記録管理アプリ（UIモック） 共通スタイル
+ * ========================================================= */
+
+:root {
+  --color-bg-dark: #111111;
+  --color-surface-dark: #1c1c1c;
+  --color-surface-light: #f5f5f5;
+  --color-white: #ffffff;
+  --color-text-dark: #222222;
+  --color-text-muted: #777777;
+  --color-border: #dddddd;
+  --color-accent: #b62025;
+  --color-accent-soft: #f7e9ea;
+  --color-success: #3f7d59;
+  --color-success-soft: #e8f1ec;
+  --color-warning: #b7791f;
+  --color-warning-soft: #f8f0e2;
+
+  --font-sans: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic",
+    "Noto Sans JP", Meiryo, sans-serif;
+
+  --radius-s: 6px;
+  --radius-m: 10px;
+  --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.08);
+  --tap: 44px;
+}
+
+/* ---------- リセット・基本 ---------- */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.7;
+  color: var(--color-text-dark);
+  background: var(--color-surface-light);
+  -webkit-font-smoothing: antialiased;
+}
+
+img,
+svg {
+  max-width: 100%;
+  display: block;
+}
+
+h1, h2, h3, h4 {
+  line-height: 1.4;
+  margin: 0 0 0.5em;
+  font-weight: 700;
+}
+
+h1 { font-size: 1.4rem; }
+h2 { font-size: 1.2rem; }
+h3 { font-size: 1.05rem; }
+
+p { margin: 0 0 1em; }
+
+a { color: var(--color-text-dark); }
+
+:focus-visible {
+  outline: 3px solid #2a6db5;
+  outline-offset: 2px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---------- ロゴ ---------- */
+.hb-logo {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 2px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  font-size: 1.25rem;
+  text-decoration: none;
+}
+
+.hb-logo .amp {
+  color: var(--color-accent);
+  font-size: 1.05em;
+}
+
+.hb-logo.on-dark {
+  color: var(--color-white);
+}
+
+.hb-logo .logo-sub {
+  font-size: 0.65rem;
+  font-weight: 500;
+  color: var(--color-text-muted);
+  margin-left: 8px;
+  letter-spacing: 0.12em;
+}
+
+.hb-logo.on-dark .logo-sub {
+  color: #aaaaaa;
+}
+
+/* ---------- ボタン ---------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: var(--tap);
+  padding: 10px 20px;
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.3;
+  border-radius: var(--radius-s);
+  border: 1px solid transparent;
+  cursor: pointer;
+  text-decoration: none;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.btn-primary {
+  background: var(--color-accent);
+  color: var(--color-white);
+}
+.btn-primary:hover { background: #9c1b1f; }
+
+.btn-dark {
+  background: var(--color-surface-dark);
+  color: var(--color-white);
+}
+.btn-dark:hover { background: #333333; }
+
+.btn-secondary {
+  background: var(--color-white);
+  color: var(--color-text-dark);
+  border-color: var(--color-border);
+}
+.btn-secondary:hover { background: #eeeeee; }
+
+.btn-ghost {
+  background: transparent;
+  color: var(--color-text-dark);
+  border-color: transparent;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.btn-ghost:hover { color: var(--color-accent); }
+
+.btn-sm {
+  min-height: var(--tap);
+  padding: 6px 14px;
+  font-size: 0.95rem;
+}
+
+.btn-block { width: 100%; }
+
+/* ---------- カード ---------- */
+.card {
+  background: var(--color-white);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-m);
+  box-shadow: var(--shadow-card);
+  padding: 20px;
+}
+
+.card + .card { margin-top: 16px; }
+
+.card-title {
+  font-size: 1.05rem;
+  margin-bottom: 12px;
+  padding-bottom: 8px;
+  border-bottom: 2px solid var(--color-surface-light);
+}
+
+/* ---------- フォーム ---------- */
+.field { margin-bottom: 16px; }
+
+.field label,
+.field .field-label {
+  display: block;
+  font-weight: 600;
+  font-size: 0.95rem;
+  margin-bottom: 6px;
+}
+
+.field .field-hint {
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
+  margin-top: 4px;
+}
+
+input[type="text"],
+input[type="number"],
+input[type="date"],
+input[type="email"],
+input[type="tel"],
+select,
+textarea {
+  width: 100%;
+  min-height: var(--tap);
+  padding: 10px 12px;
+  font-family: inherit;
+  font-size: 1rem;
+  color: var(--color-text-dark);
+  background: var(--color-white);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-s);
+}
+
+textarea { resize: vertical; min-height: 80px; }
+
+input:focus,
+select:focus,
+textarea:focus {
+  border-color: #2a6db5;
+  outline: 2px solid rgba(42, 109, 181, 0.35);
+  outline-offset: 0;
+}
+
+fieldset {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-s);
+  padding: 12px 16px 4px;
+  margin: 0 0 16px;
+}
+
+legend {
+  font-weight: 600;
+  font-size: 0.95rem;
+  padding: 0 6px;
+}
+
+/* ---------- バッジ ---------- */
+.badge {
+  display: inline-block;
+  padding: 2px 10px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  line-height: 1.6;
+  white-space: nowrap;
+}
+
+.badge-active {
+  background: var(--color-success-soft);
+  color: var(--color-success);
+  border-color: #bcd8c8;
+}
+
+.badge-trial {
+  background: #e8eef6;
+  color: #2a5b8f;
+  border-color: #c2d4e8;
+}
+
+.badge-paused {
+  background: #ececec;
+  color: #555555;
+  border-color: #cccccc;
+}
+
+.badge-warning {
+  background: var(--color-warning-soft);
+  color: #8a5a12;
+  border-color: #e3cfa4;
+}
+
+.badge-shared {
+  background: var(--color-success-soft);
+  color: var(--color-success);
+  border-color: #bcd8c8;
+}
+
+.badge-private {
+  background: #ececec;
+  color: #555555;
+  border-color: #cccccc;
+}
+
+/* ---------- 注意事項パネル（目立つが威圧的でない） ---------- */
+.caution-panel {
+  background: var(--color-warning-soft);
+  border: 1px solid #e3cfa4;
+  border-left: 4px solid var(--color-warning);
+  border-radius: var(--radius-s);
+  padding: 12px 16px;
+}
+
+.caution-panel .caution-title {
+  font-weight: 700;
+  font-size: 0.95rem;
+  color: #8a5a12;
+  margin-bottom: 4px;
+}
+
+/* ---------- 管理者専用の囲み ---------- */
+.admin-only {
+  background: #f0f0f0;
+  border: 1px dashed #bbbbbb;
+  border-radius: var(--radius-s);
+  padding: 10px 14px;
+  font-size: 0.95rem;
+}
+
+.admin-only .admin-only-label {
+  display: inline-block;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #555555;
+  background: #e0e0e0;
+  border-radius: 4px;
+  padding: 1px 8px;
+  margin-bottom: 4px;
+}
+
+/* ---------- プレースホルダー画像 ---------- */
+.ph {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: repeating-linear-gradient(
+    45deg,
+    #e8e8e8,
+    #e8e8e8 10px,
+    #f0f0f0 10px,
+    #f0f0f0 20px
+  );
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-s);
+  color: var(--color-text-muted);
+  font-size: 0.8rem;
+  text-align: center;
+  overflow: hidden;
+}
+
+.ph-avatar {
+  width: 48px;
+  height: 48px;
+  min-width: 48px;
+  border-radius: 50%;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #666666;
+  background: #e4e4e4;
+}
+
+/* ---------- グラフ ---------- */
+.chart-wrap {
+  width: 100%;
+  overflow: hidden;
+}
+
+.chart-wrap svg { width: 100%; height: auto; }
+
+.chart-line {
+  fill: none;
+  stroke: var(--color-surface-dark);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.chart-dot { fill: var(--color-surface-dark); }
+.chart-dot-last { fill: var(--color-accent); }
+.chart-grid { stroke: #e5e5e5; stroke-width: 1; }
+.chart-label { font-size: 11px; fill: var(--color-text-muted); }
+.chart-value { font-size: 11px; font-weight: 600; fill: var(--color-text-dark); }
+
+/* ---------- テーブル風リスト ---------- */
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+
+.data-table th,
+.data-table td {
+  text-align: left;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--color-border);
+  vertical-align: middle;
+}
+
+.data-table th {
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
+  font-weight: 600;
+  background: var(--color-surface-light);
+}
+
+/* ---------- トースト ---------- */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translate(-50%, 20px);
+  background: var(--color-surface-dark);
+  color: var(--color-white);
+  padding: 12px 22px;
+  border-radius: var(--radius-s);
+  font-size: 0.95rem;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease, transform 0.25s ease;
+  z-index: 200;
+  max-width: min(90vw, 480px);
+  text-align: center;
+}
+
+.toast.show {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+/* ---------- ユーティリティ ---------- */
+.text-muted { color: var(--color-text-muted); }
+.text-small { font-size: 0.875rem; }
+.mt-0 { margin-top: 0; }
+.mb-0 { margin-bottom: 0; }
+.flex-between {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.stack-8 > * + * { margin-top: 8px; }
+.stack-16 > * + * { margin-top: 16px; }
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+
+/* =========================================================
+ * トップページ（index.html）
+ * ========================================================= */
+.landing {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background:
+    linear-gradient(rgba(17, 17, 17, 0.82), rgba(17, 17, 17, 0.9)),
+    repeating-linear-gradient(45deg, #1a1a1a, #1a1a1a 14px, #161616 14px, #161616 28px);
+  color: var(--color-white);
+}
+
+.landing-inner {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 48px 24px;
+}
+
+.landing .hb-logo {
+  font-size: 2.2rem;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+}
+
+.landing .logo-mark {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 4px;
+  margin-bottom: 12px;
+}
+
+/* 積み重ねモチーフ（記録が積み上がるイメージ） */
+.logo-mark span {
+  display: block;
+  width: 10px;
+  background: #555555;
+  border-radius: 2px;
+}
+.logo-mark span:nth-child(1) { height: 12px; }
+.logo-mark span:nth-child(2) { height: 20px; }
+.logo-mark span:nth-child(3) { height: 30px; background: var(--color-accent); }
+
+.landing-tagline {
+  font-size: 1.1rem;
+  color: #cccccc;
+  margin: 16px 0 40px;
+  letter-spacing: 0.08em;
+}
+
+.landing-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  max-width: 360px;
+}
+
+.landing-actions .btn {
+  min-height: 56px;
+  font-size: 1.05rem;
+}
+
+.landing-actions .role-note {
+  display: block;
+  font-weight: 400;
+  font-size: 0.8rem;
+  opacity: 0.85;
+}
+
+.landing-actions .btn-secondary {
+  background: var(--color-white);
+}
+
+.demo-note {
+  padding: 16px 24px 32px;
+  text-align: center;
+  font-size: 0.85rem;
+  color: #aaaaaa;
+}
+
+.demo-badge {
+  display: inline-block;
+  border: 1px solid #666666;
+  border-radius: 999px;
+  padding: 2px 14px;
+  font-size: 0.8rem;
+  color: #cccccc;
+  margin-bottom: 8px;
+  letter-spacing: 0.1em;
+}
+
+@media (min-width: 600px) {
+  .landing-actions { flex-direction: row; justify-content: center; }
+  .landing-actions .btn { flex: 1; }
+}

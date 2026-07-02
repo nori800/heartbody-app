@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>会員画面 | heart&amp;body 記録（デモ）</title>
+  <link rel="stylesheet" href="css/common.css" />
+  <link rel="stylesheet" href="css/member.css" />
+</head>
+<body class="member-body">
+
+  <div class="member-app">
+
+    <header class="member-header">
+      <a class="hb-logo on-dark" href="index.html">
+        heart<span class="amp">&amp;</span>body
+      </a>
+      <span class="member-name-chip" id="memberNameChip"></span>
+    </header>
+
+    <main class="member-main">
+
+      <!-- ================= ホーム ================= -->
+      <section class="view" id="view-home">
+        <div class="greeting-block">
+          <p class="greeting" id="greetingText"></p>
+          <p class="greeting-sub">今日も無理のない範囲で記録しましょう。</p>
+        </div>
+
+        <!-- 今日の体重登録（最重要カード） -->
+        <section class="card weight-entry-card">
+          <h2 class="card-title">今日の体重登録</h2>
+          <p class="text-small text-muted mb-0" id="prevWeightInfo"></p>
+          <form id="homeWeightForm" novalidate>
+            <div class="weight-input-row">
+              <label class="visually-hidden" for="homeWeightInput">今日の体重（kg）</label>
+              <input type="number" id="homeWeightInput" step="0.1" min="20" max="200"
+                inputmode="decimal" placeholder="00.0" required />
+              <span class="unit">kg</span>
+              <button type="submit" class="btn btn-primary">記録する</button>
+            </div>
+
+            <button type="button" class="btn btn-ghost btn-sm" id="detailToggle"
+              aria-expanded="false" aria-controls="weightDetailFields">
+              詳細項目を開く
+            </button>
+            <div id="weightDetailFields" class="weight-detail-fields" hidden>
+              <div class="detail-grid">
+                <div class="field">
+                  <label for="homeBodyFat">体脂肪率（%）</label>
+                  <input type="number" id="homeBodyFat" step="0.1" min="1" max="70" inputmode="decimal" />
+                </div>
+                <div class="field">
+                  <label for="homeCondition">体調</label>
+                  <select id="homeCondition">
+                    <option>良い</option>
+                    <option selected>ふつう</option>
+                    <option>すこし疲れ気味</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="homeSleep">睡眠時間（時間）</label>
+                  <input type="number" id="homeSleep" step="0.5" min="0" max="24" inputmode="decimal" />
+                </div>
+              </div>
+              <div class="field mb-0">
+                <label for="homeMemo">メモ</label>
+                <textarea id="homeMemo" rows="2" placeholder="気づいたことがあれば残しておきましょう"></textarea>
+              </div>
+            </div>
+          </form>
+        </section>
+
+        <!-- 体重推移 -->
+        <section class="card">
+          <div class="flex-between">
+            <h2 class="card-title mb-0" style="border:none; padding:0;" id="homeChartTitle">体重推移</h2>
+            <div class="range-switch metric-switch" role="group" aria-label="表示する指標の切り替え">
+              <button type="button" class="range-btn metric-btn is-active" data-metric="weight">体重</button>
+              <button type="button" class="range-btn metric-btn" data-metric="bodyFat">体脂肪率</button>
+            </div>
+          </div>
+          <div class="flex-between chart-controls">
+            <p class="text-small text-muted mb-0" id="homeWeightSummary"></p>
+            <div class="range-switch" role="group" aria-label="表示期間の切り替え">
+              <button type="button" class="range-btn is-active" data-range="30">1か月</button>
+              <button type="button" class="range-btn" data-range="90">3か月</button>
+              <button type="button" class="range-btn" data-range="180">6か月</button>
+            </div>
+          </div>
+          <div class="chart-wrap" id="homeChart"></div>
+        </section>
+
+        <!-- 最近のトレーニング -->
+        <section class="card">
+          <h2 class="card-title">最近のトレーニング</h2>
+          <div id="homeRecentTraining"></div>
+          <button type="button" class="btn btn-ghost btn-sm" data-goto="training">トレーニング履歴をすべて見る</button>
+        </section>
+
+        <!-- 次回目標 -->
+        <section class="card next-goal-card">
+          <h2 class="card-title">次回目標</h2>
+          <p class="text-small text-muted mb-0">トレーナーからの共有</p>
+          <p class="next-goal-text" id="homeNextGoal"></p>
+        </section>
+
+        <!-- 最近共有された写真・動画 -->
+        <section class="card">
+          <h2 class="card-title">最近共有された写真・動画</h2>
+          <div id="homeRecentMedia"></div>
+          <button type="button" class="btn btn-ghost btn-sm" data-goto="media">写真・動画をすべて見る</button>
+        </section>
+      </section>
+
+      <!-- ================= 体重 ================= -->
+      <section class="view" id="view-weight" hidden>
+        <h1 class="view-title">体重の記録</h1>
+
+        <section class="card weight-entry-card">
+          <h2 class="card-title">クイック登録</h2>
+          <form id="quickWeightForm" novalidate>
+            <div class="weight-input-row">
+              <label class="visually-hidden" for="quickWeightInput">今日の体重（kg）</label>
+              <input type="number" id="quickWeightInput" step="0.1" min="20" max="200"
+                inputmode="decimal" placeholder="00.0" required />
+              <span class="unit">kg</span>
+              <button type="submit" class="btn btn-primary">記録する</button>
+            </div>
+            <div class="field mb-0 quick-bodyfat">
+              <label for="quickBodyFat">体脂肪率（%）　<span class="text-muted text-small">わかる時だけで大丈夫です</span></label>
+              <input type="number" id="quickBodyFat" step="0.1" min="1" max="70" inputmode="decimal" />
+            </div>
+          </form>
+        </section>
+
+        <section class="card">
+          <div class="flex-between">
+            <h2 class="card-title mb-0" style="border:none; padding:0;" id="weightChartTitle">推移グラフ</h2>
+            <div class="range-switch metric-switch" role="group" aria-label="表示する指標の切り替え">
+              <button type="button" class="range-btn metric-btn is-active" data-metric="weight">体重</button>
+              <button type="button" class="range-btn metric-btn" data-metric="bodyFat">体脂肪率</button>
+            </div>
+          </div>
+          <div class="flex-between chart-controls">
+            <span></span>
+            <div class="range-switch" role="group" aria-label="表示期間の切り替え">
+              <button type="button" class="range-btn is-active" data-range="30">1か月</button>
+              <button type="button" class="range-btn" data-range="90">3か月</button>
+              <button type="button" class="range-btn" data-range="180">6か月</button>
+            </div>
+          </div>
+          <div class="chart-wrap" id="weightChart"></div>
+        </section>
+
+        <section class="card">
+          <h2 class="card-title">記録履歴</h2>
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr><th>日付</th><th>体重</th><th>体脂肪率</th><th>体調メモ</th></tr>
+              </thead>
+              <tbody id="weightHistoryTable"></tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+
+      <!-- ================= トレーニング ================= -->
+      <section class="view" id="view-training" hidden>
+        <h1 class="view-title">トレーニング履歴</h1>
+        <p class="text-muted text-small">継続した記録を振り返れます。</p>
+        <div id="trainingList"></div>
+      </section>
+
+      <!-- ================= 写真・動画 ================= -->
+      <section class="view" id="view-media" hidden>
+        <h1 class="view-title">写真・動画</h1>
+        <div class="media-tabs" role="tablist" aria-label="写真・動画の種類">
+          <button type="button" class="media-tab is-active" role="tab" aria-selected="true" data-tab="body">身体の変化</button>
+          <button type="button" class="media-tab" role="tab" aria-selected="false" data-tab="form">フォーム確認</button>
+        </div>
+        <div id="mediaTabContent"></div>
+      </section>
+
+      <!-- ================= 設定 ================= -->
+      <section class="view" id="view-settings" hidden>
+        <h1 class="view-title">設定</h1>
+        <div class="card">
+          <h2 class="card-title">アカウント</h2>
+          <dl class="setting-list" id="settingAccount"></dl>
+        </div>
+        <div class="card">
+          <h2 class="card-title">このアプリについて</h2>
+          <p class="text-small mb-0">
+            この画面はUI確認用のデモです。入力した内容は保存されず、ページを再読み込みすると元に戻ります。
+          </p>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- 下部固定ナビ -->
+    <nav class="member-nav" aria-label="会員メニュー">
+      <button type="button" class="mnav-item is-active" data-view="home">
+        <span class="mnav-icon" aria-hidden="true">●</span>ホーム
+      </button>
+      <button type="button" class="mnav-item" data-view="weight">
+        <span class="mnav-icon" aria-hidden="true">◆</span>体重
+      </button>
+      <button type="button" class="mnav-item" data-view="training">
+        <span class="mnav-icon" aria-hidden="true">▲</span>トレーニング
+      </button>
+      <button type="button" class="mnav-item" data-view="media">
+        <span class="mnav-icon" aria-hidden="true">■</span>写真・動画
+      </button>
+      <button type="button" class="mnav-item" data-view="settings">
+        <span class="mnav-icon" aria-hidden="true">◎</span>設定
+      </button>
+    </nav>
+  </div>
+
+  <script src="js/data.js"></script>
+  <script src="js/common.js"></script>
+  <script src="js/member.js"></script>
+</body>
+</html>

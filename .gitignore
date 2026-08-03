@@ -1,0 +1,7 @@
+# Local/private subsidy materials
+/subsidy-private/
+/local-notes/
+
+# OS/editor noise
+.DS_Store
+Thumbs.db

@@ -24,7 +24,7 @@
   <div class="admin-layout">
 
     <!-- サイドバー / モバイルドロワー -->
-    <nav class="admin-nav" id="adminNav" aria-label="管理者メニュー">
+    <nav class="admin-nav" id="adminNav" aria-label="管理者メニュー" aria-hidden="true" inert>
       <a class="hb-logo on-dark nav-logo" href="index.html">
         heart<span class="amp">&amp;</span>body
         <span class="logo-sub">管理者</span>
@@ -44,31 +44,151 @@
     <!-- メイン -->
     <main class="admin-main" id="adminMain">
 
-      <!-- ================= ホーム（ダッシュボード） ================= -->
+      <!-- ================= ホーム（今日の対応） ================= -->
       <section class="view" id="view-home" data-view-title="ホーム">
-        <h1 class="view-title">ホーム</h1>
-        <p class="text-muted" id="dashboardToday"></p>
+        <header class="dashboard-page-head">
+          <div>
+            <p id="dashboardToday"></p>
+            <h1 class="view-title" id="dashboardTitle" tabindex="-1">今日の対応</h1>
+            <p class="dashboard-lead">見落とすと困る仕事を、期限順に表示します。</p>
+          </div>
+          <div class="dashboard-head-actions">
+            <button type="button" class="btn dashboard-add-button" id="openWorkItemDialog">＋ 対応を追加</button>
+            <button type="button" class="btn btn-secondary dashboard-search-toggle" id="dashboardSearchToggle"
+              aria-expanded="false" aria-controls="dashboardMemberJump">会員検索</button>
+            <form class="dashboard-member-jump" id="dashboardMemberJump" novalidate hidden>
+              <label for="dashboardMemberSearch">会員へ移動</label>
+              <div class="dashboard-member-jump-row">
+                <input type="search" id="dashboardMemberSearch" list="dashboardMemberSuggestions"
+                  placeholder="名前・ふりがな" autocomplete="off" />
+                <datalist id="dashboardMemberSuggestions"></datalist>
+                <button type="submit" class="btn btn-secondary">開く</button>
+              </div>
+            </form>
+          </div>
+        </header>
 
-        <div class="summary-grid" id="summaryGrid"></div>
+        <section class="dashboard-summary" id="dashboardSummary" aria-label="対応が必要な人の概要">
+          <button type="button" class="dashboard-summary-item" data-dashboard-summary="renewal"
+            aria-pressed="false">
+            <span class="dashboard-summary-label">更新が近い人</span>
+            <strong class="dashboard-summary-value" id="dashboardSummaryRenewal">0名</strong>
+            <span class="dashboard-summary-note" id="dashboardSummaryRenewalNote">30日以内</span>
+          </button>
+          <button type="button" class="dashboard-summary-item" data-dashboard-summary="record-gap"
+            aria-pressed="false">
+            <span class="dashboard-summary-label">しばらく来ていない人</span>
+            <strong class="dashboard-summary-value" id="dashboardSummaryRecordGap">0名</strong>
+            <span class="dashboard-summary-note" id="dashboardSummaryRecordGapNote">2週間、記録なし</span>
+          </button>
+          <button type="button" class="dashboard-summary-item" data-dashboard-summary="follow-up"
+            aria-pressed="false">
+            <span class="dashboard-summary-label">体験・フォロー待ちの人</span>
+            <strong class="dashboard-summary-value" id="dashboardSummaryFollowUp">0名</strong>
+            <span class="dashboard-summary-note" id="dashboardSummaryFollowUpNote">連絡を確認</span>
+          </button>
+        </section>
 
-        <div class="dashboard-cols">
-          <section class="card">
-            <h2 class="card-title">更新が近い会員</h2>
-            <p class="text-small text-muted">更新日の30日前から表示しています。面談や意向確認の目安にしてください。</p>
-            <div id="renewalSoonList"></div>
-            <button type="button" class="btn btn-ghost btn-sm" data-goto="renewals">更新管理をすべて見る</button>
-          </section>
+        <section class="dashboard-controls" aria-labelledby="dashboardFilterLabel">
+          <div class="dashboard-filter-desktop">
+            <span class="dashboard-control-label" id="dashboardFilterLabel">仕事の種類</span>
+            <div class="dashboard-filter-tabs" id="dashboardFilterTabs" role="group" aria-labelledby="dashboardFilterLabel">
+              <button type="button" class="dashboard-filter-tab is-active" data-dashboard-filter="all" aria-pressed="true">すべて</button>
+              <button type="button" class="dashboard-filter-tab" data-dashboard-filter="renewal" aria-pressed="false">更新</button>
+              <button type="button" class="dashboard-filter-tab" data-dashboard-filter="record-gap" aria-pressed="false">記録間隔</button>
+              <button type="button" class="dashboard-filter-tab" data-dashboard-filter="follow-up" aria-pressed="false">フォロー</button>
+              <button type="button" class="dashboard-filter-tab" data-dashboard-filter="other" aria-pressed="false">その他</button>
+            </div>
+          </div>
 
-          <section class="card">
-            <h2 class="card-title">最近の記録</h2>
-            <div id="recentActivity"></div>
-          </section>
+          <div class="dashboard-filter-mobile">
+            <label class="dashboard-control-label" for="dashboardFilterSelect">表示する仕事</label>
+            <select id="dashboardFilterSelect">
+              <option value="all">すべて</option>
+              <option value="renewal">更新</option>
+              <option value="record-gap">記録間隔</option>
+              <option value="follow-up">フォロー</option>
+              <option value="other">その他</option>
+            </select>
+          </div>
+        </section>
+
+        <div class="dashboard-source">
+          <details>
+            <summary>対応予定の表示ルール</summary>
+            <p><strong>自動：</strong>更新日・最終トレーニング記録　<strong>手動：</strong>フォロー・その他</p>
+          </details>
+          <p class="dashboard-manual-empty" id="dashboardManualEmpty">未完了の手動対応予定はありません。</p>
         </div>
 
-        <section class="card">
-          <h2 class="card-title">今日の確認ポイント</h2>
-          <ul class="check-list" id="todayChecklist"></ul>
-        </section>
+        <div class="dashboard-work" id="dashboardWork"></div>
+
+        <dialog class="dashboard-dialog" id="workItemDialog" aria-labelledby="workItemDialogTitle">
+          <form id="workItemForm" novalidate>
+            <div class="dashboard-dialog-head">
+              <h2 id="workItemDialogTitle">対応を追加</h2>
+              <button type="button" class="dashboard-dialog-close" id="closeWorkItemDialog" aria-label="閉じる">×</button>
+            </div>
+            <div class="field">
+              <label for="workItemMember">会員</label>
+              <select id="workItemMember" required></select>
+            </div>
+            <div class="field">
+              <label for="workItemType">種類</label>
+              <select id="workItemType" required>
+                <option value="follow-up">フォロー</option>
+                <option value="other">その他</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="workItemDue">期限</label>
+              <input type="date" id="workItemDue" required />
+              <p class="field-hint">今日から7日以内、または過去の日付を選べます。</p>
+            </div>
+            <div class="field">
+              <label for="workItemReason">短い理由</label>
+              <input type="text" id="workItemReason" maxlength="80" required
+                placeholder="例：体験後の連絡予定" />
+              <p class="field-hint">1〜80文字。健康情報・ケガ・管理者メモは入力しないでください。</p>
+            </div>
+            <p class="dashboard-form-error" id="workItemError" role="alert"></p>
+            <div class="dashboard-dialog-actions">
+              <button type="button" class="btn btn-secondary" id="cancelWorkItemDialog">キャンセル</button>
+              <button type="submit" class="btn dashboard-add-button">追加する</button>
+            </div>
+          </form>
+        </dialog>
+
+        <dialog class="dashboard-dialog" id="workItemResultDialog" aria-labelledby="workItemResultTitle">
+          <form id="workItemResultForm" novalidate>
+            <div class="dashboard-dialog-head">
+              <h2 id="workItemResultTitle">対応を記録</h2>
+              <button type="button" class="dashboard-dialog-close" id="closeWorkItemResultDialog" aria-label="閉じる">×</button>
+            </div>
+            <p id="workItemResultSummary"></p>
+            <div class="field">
+              <label for="workItemResultNote">対応結果</label>
+              <textarea id="workItemResultNote" rows="2" maxlength="200" required
+                placeholder="例：電話で継続意向を確認"></textarea>
+              <p class="field-hint">1〜200文字で入力してください。</p>
+            </div>
+            <fieldset class="dashboard-outcome-options">
+              <legend>この後の扱い</legend>
+              <label><input type="radio" name="workItemOutcome" value="complete" checked /> 完了にする</label>
+              <label><input type="radio" name="workItemOutcome" value="reschedule" /> 次回期限へ移す</label>
+            </fieldset>
+            <div class="field" id="workItemNextDueField" hidden>
+              <label for="workItemNextDue">次回期限</label>
+              <input type="date" id="workItemNextDue" />
+              <p class="field-hint">今日から7日以内、または過去の日付を選べます。</p>
+            </div>
+            <p class="dashboard-form-error" id="workItemResultError" role="alert"></p>
+            <div class="dashboard-dialog-actions">
+              <button type="button" class="btn btn-secondary" id="cancelWorkItemResultDialog">キャンセル</button>
+              <button type="submit" class="btn dashboard-add-button">記録する</button>
+            </div>
+          </form>
+        </dialog>
       </section>
 
       <!-- ================= 会員一覧 ================= -->
@@ -110,7 +230,7 @@
 
       <!-- ================= 会員詳細 ================= -->
       <section class="view" id="view-member-detail" hidden data-view-title="会員詳細">
-        <button type="button" class="btn btn-ghost btn-sm" data-goto="members">← 会員一覧に戻る</button>
+        <button type="button" class="btn btn-ghost btn-sm" id="memberDetailBack">← 前の画面に戻る</button>
         <div id="memberDetail"></div>
       </section>
 

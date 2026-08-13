@@ -11,6 +11,7 @@
   const adminNav = document.getElementById("adminNav");
   const menuToggle = document.getElementById("menuToggle");
   const navBackdrop = document.getElementById("navBackdrop");
+  const desktopNavQuery = window.matchMedia("(min-width: 960px)");
 
   function showView(name) {
     views.forEach((v) => {
@@ -22,8 +23,21 @@
     navItems.forEach((btn) => {
       btn.classList.toggle("is-active", btn.dataset.view === navName);
     });
-    closeMenu();
+    closeMenu(true);
     window.scrollTo(0, 0);
+  }
+
+  function focusAfterViewChange(element) {
+    if (!element || typeof element.focus !== "function") return;
+    const moveFocus = () => {
+      if ("isConnected" in element && !element.isConnected) return;
+      element.focus();
+    };
+    if (typeof window.requestAnimationFrame === "function") {
+      window.requestAnimationFrame(moveFocus);
+    } else {
+      setTimeout(moveFocus, 0);
+    }
   }
 
   navItems.forEach((btn) => {
@@ -36,25 +50,50 @@
   });
 
   /* ---------------- モバイルメニュー ---------------- */
+  function setNavInteractive(interactive) {
+    adminNav.inert = !interactive;
+    adminNav.setAttribute("aria-hidden", String(!interactive));
+  }
+
   function openMenu() {
+    if (desktopNavQuery.matches) return;
     adminNav.classList.add("open");
     navBackdrop.hidden = false;
     menuToggle.setAttribute("aria-expanded", "true");
+    setNavInteractive(true);
+    const current = adminNav.querySelector(".nav-item.is-active") || adminNav.querySelector(".nav-item");
+    focusAfterViewChange(current);
   }
 
-  function closeMenu() {
+  function closeMenu(restoreFocus) {
+    const wasOpen = adminNav.classList.contains("open");
+    if (restoreFocus && wasOpen && !desktopNavQuery.matches) menuToggle.focus();
     adminNav.classList.remove("open");
     navBackdrop.hidden = true;
     menuToggle.setAttribute("aria-expanded", "false");
+    if (!desktopNavQuery.matches) setNavInteractive(false);
+  }
+
+  function syncNavAccessibility() {
+    if (desktopNavQuery.matches) {
+      adminNav.classList.remove("open");
+      navBackdrop.hidden = true;
+      menuToggle.setAttribute("aria-expanded", "false");
+      setNavInteractive(true);
+    } else if (!adminNav.classList.contains("open")) {
+      setNavInteractive(false);
+    }
   }
 
   menuToggle.addEventListener("click", () => {
-    adminNav.classList.contains("open") ? closeMenu() : openMenu();
+    adminNav.classList.contains("open") ? closeMenu(true) : openMenu();
   });
-  navBackdrop.addEventListener("click", closeMenu);
+  navBackdrop.addEventListener("click", () => closeMenu(true));
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") closeMenu();
+    if (e.key === "Escape" && adminNav.classList.contains("open")) closeMenu(true);
   });
+  desktopNavQuery.addEventListener("change", syncNavAccessibility);
+  syncNavAccessibility();
 
   /* ---------------- 共通ヘルパー ---------------- */
   function initials(name) {
@@ -70,105 +109,554 @@
   }
 
   /* ---------------- ダッシュボード ---------------- */
+  const dashboardWork = document.getElementById("dashboardWork");
+  const dashboardMemberJump = document.getElementById("dashboardMemberJump");
+  const dashboardMemberSearch = document.getElementById("dashboardMemberSearch");
+  const dashboardMemberSuggestions = document.getElementById("dashboardMemberSuggestions");
+  const dashboardSearchToggle = document.getElementById("dashboardSearchToggle");
+  const dashboardFilterTabs = document.getElementById("dashboardFilterTabs");
+  const dashboardFilterSelect = document.getElementById("dashboardFilterSelect");
+  const dashboardSummary = document.getElementById("dashboardSummary");
+  const workItemDialog = document.getElementById("workItemDialog");
+  const workItemForm = document.getElementById("workItemForm");
+  const workItemMember = document.getElementById("workItemMember");
+  const workItemDue = document.getElementById("workItemDue");
+  const workItemReason = document.getElementById("workItemReason");
+  const workItemError = document.getElementById("workItemError");
+  const workItemResultDialog = document.getElementById("workItemResultDialog");
+  const workItemResultForm = document.getElementById("workItemResultForm");
+  const workItemNextDue = document.getElementById("workItemNextDue");
+  const workItemNextDueField = document.getElementById("workItemNextDueField");
+  const workItemResultNote = document.getElementById("workItemResultNote");
+  const workItemResultError = document.getElementById("workItemResultError");
+  const mobileDashboardQuery = window.matchMedia("(max-width: 959px)");
+  const manualTypes = new Set(["follow-up", "other"]);
+  let dashboardFilter = "all";
+  let manualWorkItems = [
+    {
+      id: "manual-1",
+      memberId: "m08",
+      type: "follow-up",
+      due: hbToday(),
+      reason: "体験後の連絡予定",
+      completed: false,
+    },
+    {
+      id: "manual-2",
+      memberId: "m03",
+      type: "follow-up",
+      due: addDays(hbToday(), 4),
+      reason: "次回日程の確認",
+      completed: false,
+    },
+  ];
+  const automaticWorkResults = new Map();
+  let nextManualWorkItemId = 3;
+  let currentWorkTarget = null;
+  let currentWorkTrigger = null;
+
+  function daysSince(date) {
+    return date ? -hbDaysUntil(date) : null;
+  }
+
+  function addDays(date, days) {
+    const value = new Date(`${date}T00:00:00`);
+    value.setDate(value.getDate() + days);
+    return `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, "0")}-${String(
+      value.getDate()
+    ).padStart(2, "0")}`;
+  }
+
+  function isValidDateString(value) {
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+    if (!match) return false;
+    const date = new Date(`${value}T00:00:00`);
+    return (
+      !Number.isNaN(date.getTime()) &&
+      date.getFullYear() === Number(match[1]) &&
+      date.getMonth() + 1 === Number(match[2]) &&
+      date.getDate() === Number(match[3])
+    );
+  }
+
+  function membershipLabel(member) {
+    if (member.status === "体験") return "体験中";
+    if (member.status !== "在籍") return member.status;
+    const joined = new Date(`${member.joined}T00:00:00`);
+    const today = new Date(`${hbToday()}T00:00:00`);
+    let months = (today.getFullYear() - joined.getFullYear()) * 12 + today.getMonth() - joined.getMonth();
+    if (today.getDate() < joined.getDate()) months -= 1;
+    return `在籍${Math.max(0, months)}ヶ月`;
+  }
+
+  function memberContext(member) {
+    const lastDate = lastLogDate(member);
+    const lastRecord = lastDate ? `最終記録${daysSince(lastDate)}日前` : "トレーニング記録なし";
+    return `${membershipLabel(member)}・${member.plan}・${lastRecord}`;
+  }
+
+  function getAllDashboardWorkItems() {
+    const renewalItems = HB_DATA.members
+      .filter((member) => member.status === "在籍")
+      .flatMap((member) => {
+        const id = `renewal-${member.id}`;
+        const recorded = automaticWorkResults.get(id);
+        if (recorded?.completed) return [];
+        const due = recorded?.due || member.renewal;
+        const days = hbDaysUntil(due);
+        let reason = "契約更新日が近づいています";
+        if (days < 0) reason = "契約更新日を過ぎています";
+        if (days === 0) reason = "契約更新日です";
+        if (recorded?.due) reason = "更新対応の次回期限です";
+        return [{
+          id,
+          type: "renewal",
+          due,
+          memberId: member.id,
+          memberName: member.name,
+          memberContext: memberContext(member),
+          reason,
+          actionLabel: "対応を記録",
+          action: "renewal",
+        }];
+      });
+
+    const recordGapItems = HB_DATA.members
+      .filter((member) => member.status === "在籍")
+      .map((member) => ({ member, lastDate: lastLogDate(member) }))
+      .filter(({ lastDate }) => lastDate && daysSince(lastDate) > 14)
+      .map(({ member, lastDate }) => ({
+        id: `record-gap-${member.id}`,
+        type: "record-gap",
+        due: addDays(lastDate, 15),
+        memberId: member.id,
+        memberName: member.name,
+        memberContext: memberContext(member),
+        reason: `最終トレーニング記録から${daysSince(lastDate)}日経過しています`,
+        actionLabel: "会員を確認",
+        action: "member",
+      }));
+
+    const manualItems = manualWorkItems
+      .filter((item) => !item.completed)
+      .map((item) => {
+        const member = hbGetMember(item.memberId);
+        return {
+          ...item,
+          memberName: member ? member.name : "削除された会員",
+          memberContext: member ? memberContext(member) : "会員情報なし",
+          actionLabel: "対応を記録",
+          action: "manual",
+        };
+      });
+
+    const manualFollowUpMembers = new Set(
+      manualWorkItems.filter((item) => item.type === "follow-up").map((item) => item.memberId)
+    );
+    const trialItems = HB_DATA.members
+      .filter((member) => member.status === "体験" && !manualFollowUpMembers.has(member.id))
+      .map((member) => ({
+        id: `trial-follow-up-${member.id}`,
+        type: "follow-up",
+        due: hbToday(),
+        memberId: member.id,
+        memberName: member.name,
+        memberContext: memberContext(member),
+        reason: "体験後の連絡状況を確認してください",
+        actionLabel: "会員を確認",
+        action: "member",
+      }));
+
+    return [...renewalItems, ...recordGapItems, ...manualItems, ...trialItems];
+  }
+
+  function getDashboardWorkItems() {
+    if (["renewal", "record-gap", "follow-up"].includes(dashboardFilter)) {
+      return getSummaryItems(dashboardFilter);
+    }
+    const maximumDays = dashboardFilter === "renewal" ? 30 : 7;
+    return getAllDashboardWorkItems().filter((item) => hbDaysUntil(item.due) <= maximumDays);
+  }
+
+  function dashboardDueLabel(date) {
+    const days = hbDaysUntil(date);
+    if (days < 0) return `${Math.abs(days)}日超過`;
+    if (days === 0) return "今日";
+    return `${days}日後`;
+  }
+
+  function dashboardSection(item) {
+    const days = hbDaysUntil(item.due);
+    if (days < 0) return "overdue";
+    if (days === 0) return "today";
+    return "upcoming";
+  }
+
+  function compareDashboardWork(a, b) {
+    const typeOrder = { renewal: 0, "record-gap": 1, "follow-up": 2, other: 3 };
+    return (
+      a.due.localeCompare(b.due) ||
+      typeOrder[a.type] - typeOrder[b.type] ||
+      a.memberName.localeCompare(b.memberName, "ja")
+    );
+  }
+
+  function getSummaryItems(filter) {
+    const matching = getAllDashboardWorkItems().filter((item) => {
+      if (filter === "renewal") {
+        return item.type === "renewal" && hbDaysUntil(item.due) <= 30;
+      }
+      return item.type === filter && hbDaysUntil(item.due) <= 7;
+    });
+    const earliestByMember = new Map();
+    matching.sort(compareDashboardWork).forEach((item) => {
+      if (!earliestByMember.has(item.memberId)) earliestByMember.set(item.memberId, item);
+    });
+    return [...earliestByMember.values()];
+  }
+
+  function renderDashboardSummary() {
+    const values = {
+      renewal: getSummaryItems("renewal").length,
+      "record-gap": getSummaryItems("record-gap").length,
+      "follow-up": getSummaryItems("follow-up").length,
+    };
+    document.getElementById("dashboardSummaryRenewal").textContent = `${values.renewal}名`;
+    document.getElementById("dashboardSummaryRecordGap").textContent = `${values["record-gap"]}名`;
+    document.getElementById("dashboardSummaryFollowUp").textContent = `${values["follow-up"]}名`;
+    document.getElementById("dashboardSummaryRenewalNote").textContent = values.renewal
+      ? "30日以内"
+      : "30日以内に対象なし";
+    document.getElementById("dashboardSummaryRecordGapNote").textContent = values["record-gap"]
+      ? "2週間、記録なし"
+      : "2週間空いた人はいません";
+    document.getElementById("dashboardSummaryFollowUpNote").textContent = values["follow-up"]
+      ? "連絡を確認"
+      : "連絡待ちはありません";
+    dashboardSummary.querySelectorAll("[data-dashboard-summary]").forEach((button) => {
+      const selected = button.dataset.dashboardSummary === dashboardFilter;
+      button.classList.toggle("is-active", selected);
+      button.setAttribute("aria-pressed", String(selected));
+    });
+  }
+
+  function renderDashboardWork() {
+    const sections = [
+      { id: "overdue", title: "期限超過", empty: "なし" },
+      { id: "today", title: "今日", empty: "なし" },
+      { id: "upcoming", title: dashboardFilter === "renewal" ? "30日以内" : "7日以内", empty: "なし" },
+    ];
+    const filtered = getDashboardWorkItems()
+      .filter((item) => dashboardFilter === "all" || item.type === dashboardFilter)
+      .sort(compareDashboardWork);
+
+    const itemGroups = Object.fromEntries(
+      sections.map((section) => [section.id, filtered.filter((item) => dashboardSection(item) === section.id)])
+    );
+    const renderSection = (section) => {
+      const items = itemGroups[section.id];
+      const rows = items.length
+        ? `<div class="dashboard-work-header" aria-hidden="true">
+            <span>期限</span><span>会員</span><span>理由</span><span>次の操作</span>
+          </div>
+          <div class="dashboard-work-list">${items
+            .map(
+              (item) => `<article class="dashboard-work-row${section.id === "overdue" ? " is-overdue" : ""}">
+                <div class="dashboard-work-topline">
+                  <time class="dashboard-work-due" datetime="${hbEscape(item.due)}" title="${hbEscape(hbFormatDateFull(item.due))}"><span class="visually-hidden">期限：</span>${hbEscape(dashboardDueLabel(item.due))}</time>
+                  <div class="dashboard-work-member-block">
+                    <span class="dashboard-work-member"><span class="visually-hidden">会員：</span>${hbEscape(item.memberName)}</span>
+                    <span class="dashboard-work-context">${hbEscape(item.memberContext)}</span>
+                  </div>
+                </div>
+                <p class="dashboard-work-reason"><span class="visually-hidden">理由：</span>${hbEscape(item.reason)}</p>
+                <button type="button" class="dashboard-work-action"
+                  data-work-action="${hbEscape(item.action)}"
+                  data-work-id="${hbEscape(item.id)}"
+                  data-member-id="${hbEscape(item.memberId)}"><span class="visually-hidden">次の操作：</span>${hbEscape(item.actionLabel)}</button>
+              </article>`
+            )
+            .join("")}</div>`
+        : `<p class="dashboard-work-empty">${hbEscape(section.empty)}</p>`;
+      return `<section class="dashboard-work-section${section.id === "overdue" ? " is-overdue" : ""}${items.length ? "" : " is-empty"}" aria-labelledby="dashboard-${section.id}">
+        <div class="dashboard-work-section-head">
+          <h2 id="dashboard-${section.id}">${hbEscape(section.title)}</h2>
+          <span class="dashboard-work-count">${items.length}件</span>
+        </div>
+        ${rows}
+      </section>`;
+    };
+
+    const combinedEmpty = !itemGroups.overdue.length && !itemGroups.today.length
+      ? `<section class="dashboard-work-section dashboard-work-section-combined is-empty" aria-labelledby="dashboard-current-empty">
+          <div class="dashboard-work-section-head">
+            <h2 id="dashboard-current-empty">期限超過・今日</h2>
+            <span class="dashboard-work-count">0件</span>
+          </div>
+          <p class="dashboard-work-empty">今日・期限超過の対応はありません</p>
+        </section>`
+      : "";
+
+    dashboardWork.innerHTML = combinedEmpty
+      ? combinedEmpty + renderSection(sections[2])
+      : sections
+      .map((section) => {
+        return renderSection(section);
+      })
+      .join("");
+
+    document.getElementById("dashboardManualEmpty").hidden = manualWorkItems.some(
+      (item) => !item.completed
+    );
+    renderDashboardSummary();
+  }
+
   function renderDashboard() {
     const t = new Date();
-    document.getElementById("dashboardToday").textContent =
-      `${t.getFullYear()}年${t.getMonth() + 1}月${t.getDate()}日の状況です。`;
-
-    const s = HB_DATA.summary;
-    const cards = [
-      { label: "在籍会員数", value: s.totalMembers, unit: "名" },
-      { label: "今月更新予定", value: s.renewalsThisMonth, unit: "名", note: "面談日程の確認を" },
-      { label: "今日の体重登録", value: s.weighToday, unit: "名" },
-      { label: "7日以上体重未登録", value: s.weighMissing7d, unit: "名", note: "様子うかがいの目安に", attention: true },
-    ];
-    document.getElementById("summaryGrid").innerHTML = cards
-      .map(
-        (c) => `
-        <div class="summary-card${c.attention ? " attention" : ""}">
-          <span class="summary-label">${c.label}</span>
-          <span class="summary-value">${c.value}<small>${c.unit}</small></span>
-          ${c.note ? `<span class="summary-note">${c.note}</span>` : ""}
-        </div>`
-      )
-      .join("");
-
-    // 更新が近い会員（30日以内・在籍/体験のみ）
-    const soon = HB_DATA.members
-      .filter((m) => m.status !== "休会中")
-      .map((m) => ({ m, days: hbDaysUntil(m.renewal) }))
-      .filter((x) => x.days >= 0 && x.days <= 30)
-      .sort((a, b) => a.days - b.days);
-
-    document.getElementById("renewalSoonList").innerHTML = soon.length
-      ? soon
-          .map(
-            (x) => `
-          <div class="renewal-item">
-            <div>
-              <strong>${hbEscape(x.m.name)}</strong>
-              <span class="text-small text-muted">　更新日 ${hbFormatDate(x.m.renewal)}</span>
-            </div>
-            <span class="renewal-days${x.days <= 7 ? " soon" : ""}">あと${x.days}日</span>
-            <button type="button" class="btn btn-secondary btn-sm" data-member="${x.m.id}">詳細</button>
-          </div>`
-          )
-          .join("")
-      : '<p class="text-muted text-small">30日以内に更新を迎える会員はいません。</p>';
-
-    // 最近の記録
-    const byLog = HB_DATA.members
-      .filter((m) => m.logs.length)
-      .sort((a, b) => (a.logs[0].date < b.logs[0].date ? 1 : -1))
-      .slice(0, 3);
-    const byWeight = HB_DATA.members
-      .filter((m) => m.weights.length)
-      .sort((a, b) =>
-        latestWeight(a).date < latestWeight(b).date ? 1 : -1
-      )
-      .slice(0, 3);
-    const byPhoto = HB_DATA.members
-      .filter((m) => m.photos.length)
-      .sort((a, b) => (a.photos[0].date < b.photos[0].date ? 1 : -1))
-      .slice(0, 3);
-
-    function activityRows(list, textFn) {
-      return list
-        .map(
-          (m) => `
-        <div class="activity-item">
-          <div><strong>${hbEscape(m.name)}</strong>
-            <span class="text-small text-muted">　${textFn(m)}</span></div>
-          <button type="button" class="btn btn-secondary btn-sm" data-member="${m.id}">詳細</button>
-        </div>`
-        )
-        .join("");
-    }
-
-    document.getElementById("recentActivity").innerHTML =
-      `<p class="activity-group-title">最近トレーニングした会員</p>` +
-      activityRows(byLog, (m) => `${hbFormatDate(m.logs[0].date)}　${hbEscape(m.logs[0].session)}`) +
-      `<p class="activity-group-title">最近体重を登録した会員</p>` +
-      activityRows(byWeight, (m) => `${hbFormatDate(latestWeight(m).date)}　${latestWeight(m).weight.toFixed(1)}kg`) +
-      `<p class="activity-group-title">最近写真が追加された会員</p>` +
-      activityRows(byPhoto, (m) => `${hbFormatDate(m.photos[0].date)}　${hbEscape(m.photos[0].caption)}`);
-
-    // 今日の確認ポイント
-    const checks = [];
-    if (soon.length) {
-      checks.push(`更新が近い会員が${soon.length}名います。面談・意向確認の日程を決めましょう。`);
-    }
-    checks.push(`体重が7日以上未登録の会員が${s.weighMissing7d}名います。次回来館時に声をかけてみましょう。`);
-    const cautionMembers = HB_DATA.members.filter((m) => m.caution && m.status === "在籍");
-    if (cautionMembers.length) {
-      checks.push(
-        `注意事項のある会員：${cautionMembers.map((m) => hbEscape(m.name)).join("、")}。セッション前に内容を確認してください。`
-      );
-    }
-    document.getElementById("todayChecklist").innerHTML = checks
-      .map((c) => `<li>${c}</li>`)
-      .join("");
+    document.getElementById("dashboardToday").textContent = new Intl.DateTimeFormat("ja-JP", {
+      month: "long",
+      day: "numeric",
+      weekday: "short",
+    }).format(t);
+    renderDashboardWork();
   }
+
+  dashboardMemberSuggestions.innerHTML = HB_DATA.members
+    .flatMap((member) => [
+      `<option value="${hbEscape(member.name)}">${hbEscape(member.kana)}</option>`,
+      `<option value="${hbEscape(member.kana)}">${hbEscape(member.name)}</option>`,
+    ])
+    .join("");
+  workItemMember.innerHTML = HB_DATA.members
+    .filter((member) => member.status !== "休会中")
+    .map(
+      (member) => `<option value="${hbEscape(member.id)}">${hbEscape(member.name)}（${hbEscape(member.status)}）</option>`
+    )
+    .join("");
+
+  function setDashboardSearchExpanded(expanded, moveFocus) {
+    const shouldExpand = !mobileDashboardQuery.matches || expanded;
+    dashboardMemberJump.hidden = !shouldExpand;
+    dashboardSearchToggle.setAttribute("aria-expanded", String(shouldExpand));
+    if (moveFocus && shouldExpand) focusAfterViewChange(dashboardMemberSearch);
+  }
+
+  dashboardSearchToggle.addEventListener("click", () => {
+    setDashboardSearchExpanded(dashboardMemberJump.hidden, true);
+  });
+  mobileDashboardQuery.addEventListener("change", () =>
+    setDashboardSearchExpanded(!mobileDashboardQuery.matches, false)
+  );
+  setDashboardSearchExpanded(!mobileDashboardQuery.matches, false);
+
+  function setDashboardFilter(filter) {
+    dashboardFilter = filter;
+    dashboardFilterSelect.value = filter;
+    dashboardFilterTabs.querySelectorAll("[data-dashboard-filter]").forEach((tab) => {
+      const selected = tab.dataset.dashboardFilter === filter;
+      tab.classList.toggle("is-active", selected);
+      tab.setAttribute("aria-pressed", String(selected));
+    });
+    renderDashboardWork();
+  }
+
+  dashboardSummary.addEventListener("click", (e) => {
+    const button = e.target.closest("[data-dashboard-summary]");
+    if (!button) return;
+    setDashboardFilter(button.dataset.dashboardSummary);
+  });
+
+  dashboardFilterTabs.addEventListener("click", (e) => {
+    const button = e.target.closest("[data-dashboard-filter]");
+    if (!button) return;
+    setDashboardFilter(button.dataset.dashboardFilter);
+  });
+
+  dashboardFilterSelect.addEventListener("change", () => {
+    setDashboardFilter(dashboardFilterSelect.value);
+  });
+
+  dashboardMemberJump.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const query = dashboardMemberSearch.value.trim();
+    const exact = HB_DATA.members.find(
+      (member) => member.name === query || member.kana === query
+    );
+    const partial = HB_DATA.members.filter(
+      (member) => member.name.includes(query) || member.kana.includes(query)
+    );
+    const member = exact || (query && partial.length === 1 ? partial[0] : null);
+    if (!member) {
+      hbToast(query ? "候補から会員を1名選んでください。" : "会員名を入力してください。");
+      dashboardMemberSearch.focus();
+      return;
+    }
+    openMemberDetail(member.id, "home", dashboardMemberSearch);
+  });
+
+  function closeDialog(dialog, returnFocus) {
+    if (dialog.open) dialog.close();
+    if (returnFocus) focusAfterViewChange(returnFocus);
+  }
+
+  document.getElementById("openWorkItemDialog").addEventListener("click", (e) => {
+    workItemForm.reset();
+    workItemDue.value = hbToday();
+    workItemDue.max = addDays(hbToday(), 7);
+    workItemError.textContent = "";
+    workItemDialog.showModal();
+    focusAfterViewChange(workItemMember);
+    workItemDialog.dataset.returnFocus = e.currentTarget.id;
+  });
+
+  ["closeWorkItemDialog", "cancelWorkItemDialog"].forEach((id) => {
+    document.getElementById(id).addEventListener("click", () =>
+      closeDialog(workItemDialog, document.getElementById("openWorkItemDialog"))
+    );
+  });
+
+  workItemForm.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const reason = workItemReason.value.trim();
+    const member = hbGetMember(workItemMember.value);
+    const type = document.getElementById("workItemType").value;
+    const latestAllowed = addDays(hbToday(), 7);
+    if (!member || member.status === "休会中") {
+      workItemError.textContent = "対象にできる会員を選んでください。";
+      return;
+    }
+    if (!manualTypes.has(type)) {
+      workItemError.textContent = "対応の種類を選び直してください。";
+      return;
+    }
+    if (!isValidDateString(workItemDue.value)) {
+      workItemError.textContent = "正しい期限を入力してください。";
+      workItemDue.focus();
+      return;
+    }
+    if (workItemDue.value > latestAllowed) {
+      workItemError.textContent = "期限は今日から7日以内にしてください。";
+      workItemDue.focus();
+      return;
+    }
+    if (reason.length < 1 || reason.length > 80) {
+      workItemError.textContent = "理由は1〜80文字で入力してください。";
+      workItemReason.focus();
+      return;
+    }
+    if (!workItemMember.value || !workItemDue.value || !reason) {
+      workItemError.textContent = "会員・種類・期限・理由をすべて入力してください。";
+      return;
+    }
+    manualWorkItems.push({
+      id: `manual-${nextManualWorkItemId}`,
+      memberId: workItemMember.value,
+      type,
+      due: workItemDue.value,
+      reason,
+      completed: false,
+    });
+    nextManualWorkItemId += 1;
+    closeDialog(workItemDialog, document.getElementById("openWorkItemDialog"));
+    renderDashboardWork();
+    hbToast("対応予定を追加しました。");
+  });
+
+  document.querySelectorAll('input[name="workItemOutcome"]').forEach((radio) => {
+    radio.addEventListener("change", () => {
+      const reschedule = document.querySelector('input[name="workItemOutcome"]:checked').value === "reschedule";
+      workItemNextDueField.hidden = !reschedule;
+      workItemNextDue.required = reschedule;
+      workItemNextDue.max = addDays(hbToday(), 7);
+      if (reschedule && !workItemNextDue.value) workItemNextDue.value = addDays(hbToday(), 7);
+    });
+  });
+
+  ["closeWorkItemResultDialog", "cancelWorkItemResultDialog"].forEach((id) => {
+    document.getElementById(id).addEventListener("click", () =>
+      closeDialog(workItemResultDialog, currentWorkTrigger)
+    );
+  });
+
+  dashboardWork.addEventListener("click", (e) => {
+    const action = e.target.closest("[data-work-action]");
+    if (!action) return;
+    const memberId = action.dataset.memberId;
+    if (action.dataset.workAction === "member") {
+      openMemberDetail(memberId, "home", action);
+      return;
+    }
+    const item = getDashboardWorkItems().find((workItem) => workItem.id === action.dataset.workId);
+    if (!item) return;
+    currentWorkTarget = item;
+    currentWorkTrigger = action;
+    document.getElementById("workItemResultSummary").textContent = `${item.memberName}：${item.reason}`;
+    workItemResultNote.value = "";
+    document.querySelector('input[name="workItemOutcome"][value="complete"]').checked = true;
+    workItemNextDueField.hidden = true;
+    workItemNextDue.required = false;
+    workItemNextDue.value = "";
+    workItemNextDue.max = addDays(hbToday(), 7);
+    workItemResultError.textContent = "";
+    workItemResultDialog.showModal();
+    focusAfterViewChange(workItemResultNote);
+  });
+
+  workItemResultForm.addEventListener("submit", (e) => {
+    e.preventDefault();
+    if (!currentWorkTarget) {
+      workItemResultError.textContent = "対象の対応予定が見つかりません。";
+      return;
+    }
+    const result = workItemResultNote.value.trim();
+    if (result.length < 1 || result.length > 200) {
+      workItemResultError.textContent = "対応結果は1〜200文字で入力してください。";
+      workItemResultNote.focus();
+      return;
+    }
+    const outcome = document.querySelector('input[name="workItemOutcome"]:checked').value;
+    if (!["complete", "reschedule"].includes(outcome)) {
+      workItemResultError.textContent = "完了または次回期限を選んでください。";
+      return;
+    }
+    if (outcome === "reschedule" && !isValidDateString(workItemNextDue.value)) {
+      workItemResultError.textContent = "正しい次回期限を入力してください。";
+      workItemNextDue.focus();
+      return;
+    }
+    if (
+      outcome === "reschedule" &&
+      workItemNextDue.value > addDays(hbToday(), 7)
+    ) {
+      workItemResultError.textContent = "次回期限は今日から7日以内にしてください。";
+      workItemNextDue.focus();
+      return;
+    }
+    const update = {
+      completed: outcome === "complete",
+      due: outcome === "reschedule" ? workItemNextDue.value : currentWorkTarget.due,
+      result,
+    };
+    if (currentWorkTarget.action === "manual") {
+      const manualItem = manualWorkItems.find((item) => item.id === currentWorkTarget.id);
+      if (!manualItem) {
+        workItemResultError.textContent = "対象の対応予定が見つかりません。";
+        return;
+      }
+      Object.assign(manualItem, update);
+    } else if (currentWorkTarget.type === "renewal") {
+      automaticWorkResults.set(currentWorkTarget.id, update);
+    } else {
+      workItemResultError.textContent = "この自動対応は会員詳細から確認してください。";
+      return;
+    }
+    closeDialog(workItemResultDialog);
+    renderDashboardWork();
+    focusAfterViewChange(
+      dashboardWork.querySelector(".dashboard-work-action") || document.getElementById("dashboardTitle")
+    );
+    hbToast(outcome === "reschedule" ? "次回期限へ移しました。" : "対応を完了しました。");
+  });
 
   /* ---------------- 会員一覧 ---------------- */
   const memberSearch = document.getElementById("memberSearch");
@@ -224,10 +712,19 @@
 
   /* ---------------- 会員詳細 ---------------- */
   let detailChartRange = 30;
+  let detailReturnView = "members";
+  let detailReturnTrigger = null;
+  const memberDetailBack = document.getElementById("memberDetailBack");
 
-  function openMemberDetail(id) {
+  function openMemberDetail(id, returnView, returnTrigger) {
     const m = hbGetMember(id);
     if (!m) return;
+
+    detailReturnView = returnView || "members";
+    detailReturnTrigger = returnTrigger || null;
+    const returnSection = document.getElementById(`view-${detailReturnView}`);
+    const returnTitle = returnSection?.dataset.viewTitle || "前の画面";
+    memberDetailBack.textContent = `← ${returnTitle}に戻る`;
 
     const w = latestWeight(m);
     const prev = m.weights.length > 1 ? m.weights[m.weights.length - 2] : null;
@@ -298,7 +795,7 @@
       <div class="detail-header">
         <span class="ph ph-avatar" aria-hidden="true">${initials(m.name)}</span>
         <div>
-          <h1>${hbEscape(m.name)}</h1>
+          <h1 id="memberDetailTitle" tabindex="-1">${hbEscape(m.name)}</h1>
           <span class="kana">${hbEscape(m.kana)}　${m.ageGroup}</span>
         </div>
         <span class="${hbStatusBadgeClass(m.status)}">${m.status}</span>
@@ -387,13 +884,24 @@
     );
 
     showView("member-detail");
+    focusAfterViewChange(document.getElementById("memberDetailTitle"));
   }
+
+  memberDetailBack.addEventListener("click", () => {
+    const returnTrigger = detailReturnTrigger;
+    showView(detailReturnView);
+    focusAfterViewChange(returnTrigger);
+  });
 
   // 会員カード・詳細ボタンの共通ハンドラ
   document.addEventListener("click", (e) => {
     const memberBtn = e.target.closest("[data-member]");
     if (memberBtn) {
-      openMemberDetail(memberBtn.dataset.member);
+      const currentView = [...views].find((view) => !view.hidden);
+      const returnView = currentView
+        ? currentView.id.replace("view-", "")
+        : "members";
+      openMemberDetail(memberBtn.dataset.member, returnView, memberBtn);
       return;
     }
     const logFor = e.target.closest("[data-log-for]");
@@ -682,7 +1190,6 @@
       hbToast("動画を削除しました。");
     }
     renderAdminMedia();
-    renderDashboard(); // 「最近写真が追加された会員」を更新
   });
 
   /* ---------------- 更新管理 ---------------- */
@@ -700,7 +1207,7 @@
           <td>${hbFormatDateFull(m.renewal)}</td>
           <td>${days >= 0 && days <= 30 ? `<span class="badge badge-warning">${daysLabel}</span>` : daysLabel}</td>
           <td><span class="${hbStatusBadgeClass(m.status)}">${m.status}</span></td>
-          <td><button type="button" class="btn btn-secondary btn-sm" data-member="${m.id}">詳細</button></td>
+          <td><button type="button" class="btn btn-secondary btn-sm" data-member="${m.id}" data-renewal-member="${m.id}">詳細</button></td>
         </tr>`;
       })
       .join("");

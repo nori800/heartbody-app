@@ -45,7 +45,7 @@ const HB_DATA = {
       ageGroup: "30代",
       gender: "女性",
       joined: "2025-10-06",
-      renewal: hbDate(-12),               // 12日後に更新
+      renewal: hbDate(3),                 // 3日期限超過
       plan: "月8回プラン",
       goal: "体力づくり・姿勢改善",
       status: "在籍",
@@ -132,7 +132,7 @@ const HB_DATA = {
       ageGroup: "50代",
       gender: "男性",
       joined: "2024-06-17",
-      renewal: hbDate(-5),
+      renewal: hbDate(0),                 // 今日更新
       plan: "月4回プラン",
       goal: "健康維持・腰痛予防",
       status: "在籍",
@@ -170,7 +170,7 @@ const HB_DATA = {
       ageGroup: "60代",
       gender: "女性",
       joined: "2025-02-03",
-      renewal: hbDate(-25),
+      renewal: hbDate(-3),                // 3日後に更新
       plan: "月4回プラン",
       goal: "膝への不安をなくして旅行を楽しむ",
       status: "在籍",
@@ -253,7 +253,7 @@ const HB_DATA = {
       ageGroup: "40代",
       gender: "女性",
       joined: "2025-08-25",
-      renewal: hbDate(-18),
+      renewal: hbDate(-40),
       plan: "月8回プラン",
       goal: "体型維持・肩こり改善",
       status: "在籍",
@@ -265,7 +265,7 @@ const HB_DATA = {
       nextMemoAdmin: "首肩の状態を最初に確認。ストレッチ10分確保。",
       logs: [
         {
-          date: hbDate(5),
+          date: hbDate(18),
           session: "上半身・ストレッチ",
           condition: "ふつう",
           pain: "肩に軽いこり",
@@ -300,7 +300,7 @@ const HB_DATA = {
       nextMemoAdmin: "左肩の可動域チェックから。OHPは様子見。",
       logs: [
         {
-          date: hbDate(9),
+          date: hbDate(22),
           session: "全身",
           condition: "ふつう",
           pain: "左肩に軽い違和感",
@@ -323,7 +323,7 @@ const HB_DATA = {
       ageGroup: "60代",
       gender: "女性",
       joined: "2024-11-11",
-      renewal: hbDate(-8),
+      renewal: hbDate(-35),
       plan: "月4回プラン",
       goal: "転ばない体づくり",
       status: "在籍",
@@ -414,7 +414,7 @@ const HB_DATA = {
       ageGroup: "50代",
       gender: "女性",
       joined: "2025-04-14",
-      renewal: hbDate(-2),
+      renewal: hbDate(-6),                // 6日後に更新
       plan: "月8回プラン",
       goal: "更年期以降の体力づくり",
       status: "在籍",
@@ -445,14 +445,6 @@ const HB_DATA = {
       videos: [],
     },
   ],
-
-  /* ---------------- ダッシュボード用サマリー（サンプル固定値） ---------------- */
-  summary: {
-    totalMembers: 30,
-    renewalsThisMonth: 4,
-    weighToday: 12,
-    weighMissing7d: 5,
-  },
 
   /* 会員画面でログインしている想定の会員 */
   currentMemberId: "m01",
